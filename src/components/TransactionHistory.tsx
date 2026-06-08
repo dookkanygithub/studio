@@ -1,14 +1,42 @@
 "use client"
 
-import { Transaction } from "@/types";
+import { useState } from "react";
+import { Transaction, ExpenseCategory } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Trash2, ShoppingCart, Lightbulb, Flame, Droplets, Globe, Bus, HeartPulse, GraduationCap, Package, PlusCircle, MinusCircle } from "lucide-react";
+import { 
+  Trash2, 
+  Pencil,
+  ShoppingCart, 
+  Lightbulb, 
+  Flame, 
+  Droplets, 
+  Globe, 
+  Bus, 
+  HeartPulse, 
+  GraduationCap, 
+  Package, 
+  PlusCircle, 
+  MinusCircle 
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface TransactionHistoryProps {
   transactions: Transaction[];
   onDelete: (id: string) => void;
+  onUpdate: (transaction: Transaction) => void;
 }
+
+const CATEGORIES: ExpenseCategory[] = ['أكل', 'كهرباء', 'غاز', 'مياه', 'إنترنت', 'مواصلات', 'علاج', 'تعليم', 'أخرى'];
 
 const CategoryIcon = ({ category, className }: { category?: string, className?: string }) => {
   switch (category) {
@@ -24,7 +52,12 @@ const CategoryIcon = ({ category, className }: { category?: string, className?: 
   }
 };
 
-export function TransactionHistory({ transactions, onDelete }: TransactionHistoryProps) {
+export function TransactionHistory({ transactions, onDelete, onUpdate }: TransactionHistoryProps) {
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editCategory, setEditCategory] = useState<ExpenseCategory>("أخرى");
+
   if (transactions.length === 0) {
     return (
       <div className="text-center py-12 bg-white rounded-xl border-dashed border-2 border-border">
@@ -32,6 +65,29 @@ export function TransactionHistory({ transactions, onDelete }: TransactionHistor
       </div>
     );
   }
+
+  const handleEditClick = (transaction: Transaction) => {
+    setEditingTransaction(transaction);
+    setEditAmount(transaction.amount.toString());
+    setEditNotes(transaction.notes || "");
+    if (transaction.type === 'expense') {
+      setEditCategory(transaction.category || "أخرى");
+    }
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingTransaction || !editAmount) return;
+
+    const updated: Transaction = {
+      ...editingTransaction,
+      amount: parseFloat(editAmount),
+      notes: editNotes,
+      category: editingTransaction.type === 'expense' ? editCategory : undefined,
+    };
+
+    onUpdate(updated);
+    setEditingTransaction(null);
+  };
 
   return (
     <div className="space-y-3">
@@ -76,17 +132,79 @@ export function TransactionHistory({ transactions, onDelete }: TransactionHistor
               </div>
             </div>
 
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => onDelete(transaction.id)}
-              className="text-muted-foreground hover:text-expense hover:bg-expense/10 rounded-full shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <Trash2 className="h-5 w-5" />
-            </Button>
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => handleEditClick(transaction)}
+                className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full shrink-0"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => onDelete(transaction.id)}
+                className="text-muted-foreground hover:text-expense hover:bg-expense/10 rounded-full shrink-0"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         ))}
       </div>
+
+      <Dialog open={!!editingTransaction} onOpenChange={(open) => !open && setEditingTransaction(null)}>
+        <DialogContent className="sm:max-w-[425px]" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="text-right font-bold text-xl">تعديل العملية</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="edit-amount" className="text-right">المبلغ</Label>
+              <Input
+                id="edit-amount"
+                type="number"
+                value={editAmount}
+                onChange={(e) => setEditAmount(e.target.value)}
+                className="text-right h-12 text-lg"
+              />
+            </div>
+            {editingTransaction?.type === 'expense' && (
+              <div className="grid gap-2">
+                <Label htmlFor="edit-category" className="text-right">الفئة</Label>
+                <Select value={editCategory} onValueChange={(val) => setEditCategory(val as ExpenseCategory)}>
+                  <SelectTrigger className="h-11">
+                    <SelectValue placeholder="اختر الفئة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(cat => (
+                      <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="grid gap-2">
+              <Label htmlFor="edit-notes" className="text-right">ملاحظات</Label>
+              <Input
+                id="edit-notes"
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                className="text-right"
+              />
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-start gap-2">
+            <Button onClick={handleSaveEdit} className="w-full h-12 text-lg bg-primary">
+              حفظ التعديلات
+            </Button>
+            <Button variant="outline" onClick={() => setEditingTransaction(null)} className="w-full h-12 text-lg">
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

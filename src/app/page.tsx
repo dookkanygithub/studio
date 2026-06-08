@@ -6,7 +6,7 @@ import { TransactionForm } from "@/components/TransactionForm";
 import { TransactionHistory } from "@/components/TransactionHistory";
 import { AIInsightPanel } from "@/components/AIInsightPanel";
 import { Transaction, FinancialSummary } from "@/types";
-import { getTransactions, saveTransaction, deleteTransaction, calculateFinancialSummary } from "@/lib/storage";
+import { getTransactions, saveTransaction, deleteTransaction, updateTransactionInStorage, calculateFinancialSummary } from "@/lib/storage";
 
 export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -26,6 +26,13 @@ export default function Home() {
   const handleAdd = (newTransaction: Transaction) => {
     saveTransaction(newTransaction);
     const updated = [newTransaction, ...transactions];
+    setTransactions(updated);
+    setSummary(calculateFinancialSummary(updated));
+  };
+
+  const handleUpdate = (updatedTransaction: Transaction) => {
+    updateTransactionInStorage(updatedTransaction);
+    const updated = transactions.map(t => t.id === updatedTransaction.id ? updatedTransaction : t);
     setTransactions(updated);
     setSummary(calculateFinancialSummary(updated));
   };
@@ -58,7 +65,8 @@ export default function Home() {
         <section>
           <TransactionHistory 
             transactions={transactions} 
-            onDelete={handleDelete} 
+            onDelete={handleDelete}
+            onUpdate={handleUpdate}
           />
         </section>
       </div>

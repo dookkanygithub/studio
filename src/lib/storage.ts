@@ -20,6 +20,12 @@ export function saveTransaction(transaction: Transaction): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
 }
 
+export function updateTransactionInStorage(updatedTransaction: Transaction): void {
+  const transactions = getTransactions();
+  const updated = transactions.map(t => t.id === updatedTransaction.id ? updatedTransaction : t);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+}
+
 export function deleteTransaction(id: string): void {
   const transactions = getTransactions();
   const updated = transactions.filter(t => t.id !== id);
